@@ -102,7 +102,9 @@ jobs:
           sed -i '/EXPORT_SYMBOL(unregister_kprobe);/a EXPORT_SYMBOL(register_kprobe);' common/kernel/kprobes.c
           
       - name: Build kernel module
+        shell: bash
         run: |
+          set -o pipefail
           cd android-kernel
           if [ ${{ github.event.inputs.android_version }} -le 13 ]; then
             BUILD_CONFIG=common/build.config.gki.${{ github.event.inputs.target_arch }} LTO=thin build/build.sh -j32 2>&1 | tee /tmp/kbuild.log || { echo "===== BUILD ERRORS START ====="; grep -nE "error:|Error [0-9]|undefined!|No rule|fatal error|ld.lld:|modpost:" /tmp/kbuild.log | tail -80; echo "===== BUILD ERRORS END ====="; exit 1; }
@@ -114,6 +116,18 @@ jobs:
           fi
           echo "OUTPUT_PATH=$OUTPUT_PATH" >> $GITHUB_ENV
         continue-on-error: true
+
+      - name: Show build errors
+        if: always()
+        shell: bash
+        run: |
+          if [ -f /tmp/kbuild.log ]; then
+            echo "===== BUILD ERRORS START ====="
+            grep -nE "error:|Error [0-9]|undefined!|No rule|fatal error|ld.lld:|modpost:|FAILED" /tmp/kbuild.log | tail -80 || true
+            echo "===== BUILD ERRORS END ====="
+          else
+            echo "(no /tmp/kbuild.log)"
+          fi
       
       - name: Upload artifacts
         uses: actions/upload-artifact@v4.6.2
