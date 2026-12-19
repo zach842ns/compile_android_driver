@@ -105,11 +105,11 @@ jobs:
         run: |
           cd android-kernel
           if [ ${{ github.event.inputs.android_version }} -le 13 ]; then
-            BUILD_CONFIG=common/build.config.gki.${{ github.event.inputs.target_arch }} LTO=thin build/build.sh -j32
+            BUILD_CONFIG=common/build.config.gki.${{ github.event.inputs.target_arch }} LTO=thin build/build.sh -j32 2>&1 | tee /tmp/kbuild.log || { echo "===== BUILD ERRORS START ====="; grep -nE "error:|Error [0-9]|undefined!|No rule|fatal error|ld.lld:|modpost:" /tmp/kbuild.log | tail -80; echo "===== BUILD ERRORS END ====="; exit 1; }
             OUTPUT_PATH="out/android${{ github.event.inputs.android_version }}-${{ github.event.inputs.kernel_version }}/dist"
           else
             echo "Using Bazel build system for Android ${{ github.event.inputs.android_version }}"
-            tools/bazel run //common:kernel_${{ github.event.inputs.target_arch }}_dist
+            tools/bazel run //common:kernel_${{ github.event.inputs.target_arch }}_dist 2>&1 | tee /tmp/kbuild.log || { echo "===== BUILD ERRORS START ====="; grep -nE "error:|Error [0-9]|undefined!|No rule|fatal error|ld.lld:|modpost:" /tmp/kbuild.log | tail -80; echo "===== BUILD ERRORS END ====="; exit 1; }
             OUTPUT_PATH="out/kernel_${{ github.event.inputs.target_arch }}"
           fi
           echo "OUTPUT_PATH=$OUTPUT_PATH" >> $GITHUB_ENV
