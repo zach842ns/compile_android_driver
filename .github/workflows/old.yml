@@ -95,7 +95,7 @@ jobs:
         if: ${{ github.event.inputs.android_version == 13 }}
         run: |
           cd android-kernel
-          for symbol in register_kprobe unregister_kprobe; do
+          for symbol in register_kprobe unregister_kprobe register_user_hw_breakpoint unregister_hw_breakpoint; do
             grep -q "$symbol" common/android/abi_gki_${{ github.event.inputs.target_arch }} || \
             echo "$symbol" >> common/android/abi_gki_${{ github.event.inputs.target_arch }}
           done
@@ -135,3 +135,4 @@ jobs:
           name: kernel-driver-${{ github.event.inputs.target_arch }}
           path: |
             android-kernel/${{ env.OUTPUT_PATH }}
+            android-kernel/out/android${{ github.event.inputs.android_version }}-${{ github.event.inputs.kernel_version }}/common/drivers/kerneldriver/*.ko
